@@ -1,12 +1,6 @@
 package main
 
-import (
-	"bufio"
-	"fmt"
-	"os"
-	"strconv"
-	"strings"
-)
+import "fmt"
 
 type MataKuliah struct {
 	Nama string
@@ -23,142 +17,158 @@ type NilaiMatkul struct {
 }
 
 type Mahasiswa struct {
-	NIM      string
-	Nama     string
-	Nilai    []NilaiMatkul
-	IP       float64
-	Status   string
-	Predikat string
-	AdaE     bool
+	NIM        string
+	Nama       string
+	Nilai      []NilaiMatkul
+	IP         float64
+	Status     string
+	Predikat   string
+	KodeStatus byte
+	AdaE       bool
 }
 
-func inputTeks(reader *bufio.Reader, prompt string) string {
+func inputNilai(prompt string) float64 {
+	var nilai float64
 	for {
 		fmt.Print(prompt)
-		teks, _ := reader.ReadString('\n')
-		teks = strings.TrimSpace(teks)
-		if teks != "" {
-			return teks
+		fmt.Scan(&nilai)
+		if nilai >= 0 && nilai <= 100 {
+			break
 		}
-		fmt.Println("Input tidak boleh kosong, silakan coba lagi.")
+		fmt.Println("Nilai harus berada di rentang 0 sampai 100.")
 	}
+	return nilai
 }
 
-func inputInt(reader *bufio.Reader, prompt string, min int, max int) int {
-	for {
-		fmt.Print(prompt)
-		teks, _ := reader.ReadString('\n')
-		teks = strings.TrimSpace(teks)
-		angka, err := strconv.Atoi(teks)
-		if err != nil {
-			fmt.Println("Input harus berupa bilangan bulat.")
-		} else if angka < min || (max > 0 && angka > max) {
-			if max > 0 {
-				fmt.Printf("Nilai harus di antara %d sampai %d.\n", min, max)
-			} else {
-				fmt.Printf("Nilai minimal adalah %d.\n", min)
-			}
-		} else {
-			return angka
-		}
-	}
-}
-
-func inputNilai(reader *bufio.Reader, prompt string) float64 {
-	for {
-		fmt.Print(prompt)
-		teks, _ := reader.ReadString('\n')
-		teks = strings.TrimSpace(teks)
-		nilai, err := strconv.ParseFloat(teks, 64)
-		if err != nil {
-			fmt.Println("Input harus berupa angka.")
-		} else if nilai < 0 || nilai > 100 {
-			fmt.Println("Nilai harus berada di rentang 0 sampai 100.")
-		} else {
-			return nilai
-		}
-	}
-}
-
-func konversiNilai(akhir float64) (string, float64) {
+func konversiGrade(akhir float64) string {
 	if akhir >= 85 {
-		return "A", 4.0
+		return "A"
 	} else if akhir >= 75 {
-		return "AB", 3.5
+		return "AB"
 	} else if akhir >= 65 {
-		return "B", 3.0
+		return "B"
 	} else if akhir >= 55 {
-		return "BC", 2.5
+		return "BC"
 	} else if akhir >= 45 {
-		return "C", 2.0
+		return "C"
 	} else if akhir >= 30 {
-		return "D", 1.0
+		return "D"
 	}
-	return "E", 0.0
+	return "E"
 }
 
-func tentukanKelulusan(ip float64, adaE bool) (string, string) {
+func konversiBobot(grade string) float64 {
+	switch grade {
+	case "A":
+		return 4.0
+	case "AB":
+		return 3.5
+	case "B":
+		return 3.0
+	case "BC":
+		return 2.5
+	case "C":
+		return 2.0
+	case "D":
+		return 1.0
+	default:
+		return 0.0
+	}
+}
+
+func tentukanKelulusan(ip float64, adaE bool) (string, string, byte) {
 	if ip < 2.0 || adaE {
 		if adaE && ip < 2.0 {
-			return "TIDAK LULUS", "IP < 2.00 & Ada Nilai E"
+			return "TIDAK LULUS", "IP < 2.00 & Ada Nilai E", 'T'
 		} else if adaE {
-			return "TIDAK LULUS", "Ada Nilai E"
+			return "TIDAK LULUS", "Ada Nilai E", 'T'
 		}
-		return "TIDAK LULUS", "IP < 2.00"
+		return "TIDAK LULUS", "IP < 2.00", 'T'
 	}
 
 	if ip >= 3.5 {
-		return "LULUS", "Cum Laude"
+		return "LULUS", "Cum Laude", 'L'
 	} else if ip >= 3.0 {
-		return "LULUS", "Sangat Memuaskan"
+		return "LULUS", "Sangat Memuaskan", 'L'
 	} else if ip >= 2.5 {
-		return "LULUS", "Memuaskan"
+		return "LULUS", "Memuaskan", 'L'
 	}
-	return "LULUS", "Cukup"
+	return "LULUS", "Cukup", 'L'
 }
 
 func main() {
-	reader := bufio.NewReader(os.Stdin)
+	var jumlahMatkul, jumlahMhs, totalSKS int
+	var totalLulus, totalTidakLulus int
+	var idxTertinggi, idxTerendah int
+	var jumlahIP, rataRataIP float64
+	var simbolPersen rune = '%'
 
 	fmt.Println("Aplikasi Penilaian Akademik dan Penentuan Kelulusan Mahasiswa")
-	fmt.Println("Bobot Penilaian : Tugas 30%, UTS 35%, UAS 35%")
+	fmt.Printf("Bobot Penilaian : Tugas 30%c, UTS 35%c, UAS 35%c\n", simbolPersen, simbolPersen, simbolPersen)
 	fmt.Println("Syarat Lulus    : IP >= 2.00 dan tidak ada nilai E")
+	fmt.Println("Catatan         : Untuk nama lebih dari satu kata, gunakan tanda _")
 	fmt.Println()
 
-	jumlahMatkul := inputInt(reader, "Masukkan jumlah mata kuliah : ", 1, 0)
+	fmt.Print("Masukkan jumlah mata kuliah : ")
+	fmt.Scan(&jumlahMatkul)
+	for jumlahMatkul < 1 {
+		fmt.Println("Jumlah mata kuliah minimal 1.")
+		fmt.Print("Masukkan jumlah mata kuliah : ")
+		fmt.Scan(&jumlahMatkul)
+	}
+
 	daftarMatkul := make([]MataKuliah, jumlahMatkul)
-	totalSKS := 0
+	totalSKS = 0
 
 	fmt.Println("\nInput Data Mata Kuliah")
 	for i := 0; i < jumlahMatkul; i++ {
 		fmt.Printf("\nMata Kuliah ke-%d\n", i+1)
-		daftarMatkul[i].Nama = inputTeks(reader, "  Nama Mata Kuliah : ")
-		daftarMatkul[i].SKS = inputInt(reader, "  Jumlah SKS (1-6) : ", 1, 6)
+		fmt.Print("  Nama Mata Kuliah : ")
+		fmt.Scan(&daftarMatkul[i].Nama)
+
+		fmt.Print("  Jumlah SKS (1-6) : ")
+		fmt.Scan(&daftarMatkul[i].SKS)
+		for daftarMatkul[i].SKS < 1 || daftarMatkul[i].SKS > 6 {
+			fmt.Println("  SKS harus di antara 1 sampai 6.")
+			fmt.Print("  Jumlah SKS (1-6) : ")
+			fmt.Scan(&daftarMatkul[i].SKS)
+		}
+
 		totalSKS += daftarMatkul[i].SKS
 	}
 
 	fmt.Println()
-	jumlahMhs := inputInt(reader, "Masukkan jumlah mahasiswa   : ", 1, 0)
+	fmt.Print("Masukkan jumlah mahasiswa   : ")
+	fmt.Scan(&jumlahMhs)
+	for jumlahMhs < 1 {
+		fmt.Println("Jumlah mahasiswa minimal 1.")
+		fmt.Print("Masukkan jumlah mahasiswa   : ")
+		fmt.Scan(&jumlahMhs)
+	}
+
 	daftarMhs := make([]Mahasiswa, jumlahMhs)
 
 	fmt.Println("\nInput Data & Nilai Mahasiswa")
 	for i := 0; i < jumlahMhs; i++ {
 		fmt.Printf("\nMahasiswa ke-%d\n", i+1)
-		daftarMhs[i].NIM = inputTeks(reader, "  NIM  : ")
-		daftarMhs[i].Nama = inputTeks(reader, "  Nama : ")
-		daftarMhs[i].Nilai = make([]NilaiMatkul, jumlahMatkul)
+		fmt.Print("  NIM  : ")
+		fmt.Scan(&daftarMhs[i].NIM)
+		fmt.Print("  Nama : ")
+		fmt.Scan(&daftarMhs[i].Nama)
 
+		daftarMhs[i].Nilai = make([]NilaiMatkul, jumlahMatkul)
 		totalBobotSKS := 0.0
 		adaE := false
 
 		for j := 0; j < jumlahMatkul; j++ {
 			fmt.Printf("  [%s - %d SKS]\n", daftarMatkul[j].Nama, daftarMatkul[j].SKS)
-			tugas := inputNilai(reader, "    Nilai Tugas (0-100) : ")
-			uts := inputNilai(reader, "    Nilai UTS   (0-100) : ")
-			uas := inputNilai(reader, "    Nilai UAS   (0-100) : ")
+			tugas := inputNilai("    Nilai Tugas (0-100) : ")
+			uts := inputNilai("    Nilai UTS   (0-100) : ")
+			uas := inputNilai("    Nilai UAS   (0-100) : ")
 
 			akhir := (tugas * 0.30) + (uts * 0.35) + (uas * 0.35)
-			grade, bobot := konversiNilai(akhir)
+			grade := konversiGrade(akhir)
+			bobot := konversiBobot(grade)
 
 			if grade == "E" {
 				adaE = true
@@ -178,11 +188,10 @@ func main() {
 
 		daftarMhs[i].IP = totalBobotSKS / float64(totalSKS)
 		daftarMhs[i].AdaE = adaE
-		daftarMhs[i].Status, daftarMhs[i].Predikat = tentukanKelulusan(daftarMhs[i].IP, adaE)
+		daftarMhs[i].Status, daftarMhs[i].Predikat, daftarMhs[i].KodeStatus = tentukanKelulusan(daftarMhs[i].IP, adaE)
 	}
 
 	fmt.Println("\nLaporan Hasil Studi Mahasiswa")
-
 	for i := 0; i < jumlahMhs; i++ {
 		mhs := daftarMhs[i]
 		fmt.Printf("\n%d. %s (%s)\n", i+1, mhs.Nama, mhs.NIM)
@@ -196,15 +205,9 @@ func main() {
 				mk.Nama, mk.SKS, n.Tugas, n.UTS, n.UAS, n.Akhir, n.Grade, n.Bobot)
 		}
 
-		fmt.Printf("   Total SKS: %d | IP: %.2f | Status: %s | Keterangan: %s\n",
-			totalSKS, mhs.IP, mhs.Status, mhs.Predikat)
+		fmt.Printf("   Total SKS: %d | IP: %.2f | Status: %s (%c) | Keterangan: %s\n",
+			totalSKS, mhs.IP, mhs.Status, mhs.KodeStatus, mhs.Predikat)
 	}
-
-	totalLulus := 0
-	totalTidakLulus := 0
-	jumlahIP := 0.0
-	idxTertinggi := 0
-	idxTerendah := 0
 
 	i := 0
 	for i < jumlahMhs {
@@ -225,16 +228,16 @@ func main() {
 		i++
 	}
 
-	rataRataIP := jumlahIP / float64(jumlahMhs)
+	rataRataIP = jumlahIP / float64(jumlahMhs)
 
 	fmt.Println("\nRekapitulasi Kelulusan")
-	fmt.Printf("%-4s %-12s %-20s %6s %-12s %-20s\n",
-		"No", "NIM", "Nama", "IP", "Status", "Predikat/Ket")
+	fmt.Printf("%-4s %-12s %-20s %6s %-4s %-12s %-20s\n",
+		"No", "NIM", "Nama", "IP", "Kode", "Status", "Predikat/Ket")
 
 	for j := 0; j < jumlahMhs; j++ {
 		mhs := daftarMhs[j]
-		fmt.Printf("%-4d %-12s %-20s %6.2f %-12s %-20s\n",
-			j+1, mhs.NIM, mhs.Nama, mhs.IP, mhs.Status, mhs.Predikat)
+		fmt.Printf("%-4d %-12s %-20s %6.2f %-4c %-12s %-20s\n",
+			j+1, mhs.NIM, mhs.Nama, mhs.IP, mhs.KodeStatus, mhs.Status, mhs.Predikat)
 	}
 
 	fmt.Println()
